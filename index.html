@@ -23,6 +23,14 @@ html,body{margin:0;padding:0;min-height:100%;background:#0b0911}
 #dental .ring:after{content:'';position:absolute;top:15px;left:35px;width:6px;height:6px;border-radius:50%;background:#d8baff;box-shadow:0 0 18px #d8baff}
 #dental .ring2{position:absolute;width:250px;height:250px;border:1px dashed #b78ce52a;border-radius:50%;animation:dentalSpin 35s linear infinite reverse}
 #dental .model{width:235px;filter:drop-shadow(0 10px 24px #a86ee75c);animation:dentalFloat 5s ease-in-out infinite}
+#dental .viewer360{max-width:600px;margin:0 auto 16px;text-align:center}
+#dental .viewer360 canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+#dental .viewer360 canvas:active{cursor:grabbing}
+#dental .viewer360 .controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+#dental .viewer360 button{font-family:inherit;font-size:12px;color:#e2caff;border:1px solid #bfa0e96b;background:#b995ec16;border-radius:24px;padding:10px 15px;min-height:40px;cursor:pointer}
+#dental .viewer360 input{width:min(200px,45%);accent-color:#c6a0ee}
+#dental .viewer360 .angle{font-size:12px;color:#d7b9fa;min-width:44px}
+#dental .viewer360 p{margin:12px 0 0}
 #dental .explore{font-family:inherit;display:inline-block;border:1px solid #bfa0e96b;border-radius:30px;padding:13px 24px;color:#e2caff;background:#b995ec10;text-decoration:none;font-size:12px;cursor:pointer;transition:.3s}
 #dental .explore:hover{background:#ba94e633;box-shadow:0 0 25px #a976e444}
 #dental .refs{padding:40px 6%;background:linear-gradient(180deg,#0b0911,#1a1126)}
@@ -45,33 +53,29 @@ html,body{margin:0;padding:0;min-height:100%;background:#0b0911}
 <div class="hero">
 <h1>Fluxo Digital em<span>Prótese Total</span></h1>
 <p>Um novo olhar sobre a reabilitação oral.</p>
-<div class="orbit">
-<div class="ring"></div><div class="ring2"></div>
-<svg class="model" viewBox="0 0 300 230" role="img" aria-label="Ilustração estilizada de uma prótese total">
-<defs>
-<linearGradient id="gum" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#e9a7b6"/><stop offset=".5" stop-color="#bc758d"/><stop offset="1" stop-color="#784258"/></linearGradient>
-<linearGradient id="tooth" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#fffdf8"/><stop offset=".6" stop-color="#e9e4ed"/><stop offset="1" stop-color="#bdb0cd"/></linearGradient>
-<radialGradient id="palate"><stop stop-color="#78475e"/><stop offset="1" stop-color="#d993a8"/></radialGradient>
-</defs>
-<ellipse cx="150" cy="198" rx="106" ry="14" fill="#000" opacity=".3"/>
-<path d="M35 147 C15 81 65 24 150 24 C235 24 285 81 265 147 L234 158 C242 97 211 59 150 59 C89 59 58 97 66 158Z" fill="url(#gum)" stroke="#e4a6bb"/>
-<path d="M68 119 Q83 48 150 48 Q217 48 232 119 Q190 92 150 95 Q110 92 68 119Z" fill="url(#palate)"/>
-<g fill="url(#tooth)" stroke="#a49aaf" stroke-width=".8">
-<rect x="36" y="110" width="29" height="39" rx="10" transform="rotate(-12 50 130)"/>
-<rect x="42" y="83" width="28" height="34" rx="10" transform="rotate(-26 56 100)"/>
-<rect x="57" y="60" width="28" height="34" rx="10" transform="rotate(-38 71 77)"/>
-<rect x="79" y="44" width="27" height="36" rx="9" transform="rotate(-30 92 62)"/>
-<rect x="103" y="34" width="25" height="37" rx="8" transform="rotate(-14 115 52)"/>
-<rect x="128" y="29" width="23" height="40" rx="7"/>
-<rect x="152" y="29" width="23" height="40" rx="7"/>
-<rect x="176" y="34" width="25" height="37" rx="8" transform="rotate(14 188 52)"/>
-<rect x="200" y="44" width="27" height="36" rx="9" transform="rotate(30 213 62)"/>
-<rect x="221" y="60" width="28" height="34" rx="10" transform="rotate(38 235 77)"/>
-<rect x="236" y="83" width="28" height="34" rx="10" transform="rotate(26 250 100)"/>
-<rect x="241" y="110" width="29" height="39" rx="10" transform="rotate(12 255 130)"/>
-</g>
-<g fill="none" stroke="#d9baff" opacity=".35" stroke-width=".7"><ellipse cx="150" cy="108" rx="143" ry="86"/><path d="M7 108H293M150 7V205" stroke-dasharray="3 7"/></g>
-</svg>
+<div id="dent360bite" class="viewer360">
+<canvas width="1240" height="680" role="img" aria-label="Modelo tridimensional ilustrativo de prótese total superior e inferior, rotacionáveis"></canvas>
+<div class="controls"><button type="button" data-auto aria-pressed="false">▶ Girar automaticamente</button><input type="range" min="0" max="359" value="32" aria-label="Ângulo de rotação"><span class="angle">32°</span></div><p>Arraste para girar · 360°</p>
+<script>
+(()=>{const root=document.getElementById('dent360bite'),c=root.querySelector('canvas'),ctx=c.getContext('2d'),slider=root.querySelector('input'),label=root.querySelector('.angle'),btn=root.querySelector('[data-auto]');
+ctx.scale(2,2);ctx.imageSmoothingEnabled=true;let angle=32,tilt=.06,auto=false,drag=null,frame=0,last=0;const faces=[],PI=Math.PI;
+const add=(a,b,d,e,col)=>{faces.push({p:[a,b,d,e],col})};
+function shell(fn,n,m,col){for(let i=0;i<n;i++)for(let j=0;j<m;j++)add(fn(i/n,j/m),fn((i+1)/n,j/m),fn((i+1)/n,(j+1)/m),fn(i/n,(j+1)/m),col);}
+const gum=[194,112,139],pal=[162,82,112],ivory=[255,252,241];
+// A horseshoe-shaped acrylic base with a rounded gingival ridge.
+shell((u,v)=>{let t=-.16+u*(PI+.32),q=v*2*PI;let x=(92+15*Math.cos(q))*Math.cos(t),z=(75+15*Math.cos(q))*Math.sin(t)-22;return [x,-3+16*Math.sin(q),z]},88,24,gum); const ridgeEnd=faces.length;
+shell((u,v)=>{let t=-.02+u*(PI+.04),r=v;return [82*r*Math.cos(t),-12+9*Math.pow(r,2)+3*Math.sin(t),68*r*Math.sin(t)-22]},64,18,pal);
+shell((u,v)=>{let t=-.02+u*(PI+.04),r=v;return [82*r*Math.cos(t),-19+9*Math.pow(r,2)+3*Math.sin(t),68*r*Math.sin(t)-22]},64,16,gum);
+const teethStart=faces.length; for(let i=0;i<14;i++){let t=.03+i*(PI-.06)/13,front=Math.sin(t),cx=94*Math.cos(t),cz=77*Math.sin(t)-22,cy=14;let w=10.5+2*(1-front),d=10+3*(1-front),h=14+3*front;
+shell((u,v)=>{let a=u*2*PI,b=(v-.5)*PI,exp=.62;let pow=(x,k)=>Math.sign(x)*Math.pow(Math.abs(x),k),r=Math.pow(Math.cos(b),.72),X=w*r*pow(Math.cos(a),exp),Z=d*r*pow(Math.sin(a),exp),Y=h*pow(Math.sin(b),.83);let tangent=[-Math.sin(t),Math.cos(t)],normal=[Math.cos(t),Math.sin(t)];return [cx+tangent[0]*X+normal[0]*Z,cy+Y,cz+tangent[1]*X+normal[1]*Z]},28,20,ivory);}
+const lower=faces.filter((f,i)=>i<ridgeEnd||i>=teethStart).map(f=>({col:f.col,p:f.p.map(p=>[p[0]*.92,31-p[1],p[2]*.92])})); for(const f of faces)f.p=f.p.map(p=>[p[0],p[1]-31,p[2]]); faces.push(...lower); function draw(){let a=angle*PI/180,ca=Math.cos(a),sa=Math.sin(a),ct=Math.cos(tilt),st=Math.sin(tilt);function rot(p){let x=p[0]*ca+p[2]*sa,z=-p[0]*sa+p[2]*ca;return [x,p[1]*ct-z*st,p[1]*st+z*ct]}function proj(p){let sc=1.72*480/(480-p[2]);return [310+p[0]*sc,170+p[1]*sc]}ctx.clearRect(0,0,620,340);let shadow=ctx.createRadialGradient(310,255,4,310,255,145);shadow.addColorStop(0,'#0008');shadow.addColorStop(1,'#0000');ctx.save();ctx.translate(0,140);ctx.scale(1,.45);ctx.fillStyle=shadow;ctx.fillRect(130,100,360,360);ctx.restore();ctx.strokeStyle='#ba8ef533';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(310,166,194,151,0,0,2*PI);ctx.stroke();ctx.setLineDash([3,6]);ctx.beginPath();ctx.ellipse(310,166,212,162,0,0,2*PI);ctx.stroke();ctx.setLineDash([]);
+let polys=faces.map(f=>{let p=f.p.map(rot);let A=p[1].map((x,i)=>x-p[0][i]),B=p[2].map((x,i)=>x-p[0][i]);let n=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]],len=Math.hypot(...n)||1;let light=.69+.29*Math.abs((n[0]*-.35+n[1]*-.72+n[2]*.6)/len)+.07*Math.abs(n[2]/len);return {p:p.map(proj),z:p.reduce((s,v)=>s+v[2],0)/4,col:f.col.map(v=>Math.min(255,Math.round(v*light)))} }).sort((x,y)=>x.z-y.z);
+for(let f of polys){ctx.beginPath();ctx.moveTo(...f.p[0]);for(let i=1;i<4;i++)ctx.lineTo(...f.p[i]);ctx.closePath();ctx.fillStyle='rgb('+f.col.join(',')+')';ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.35;ctx.fill();ctx.stroke();}
+slider.value=Math.round(angle)%360;label.textContent=Math.round(angle)%360+'°';}
+const change=(v)=>{angle=(v%360+360)%360;draw()};
+slider.addEventListener('input',()=>{stop();change(+slider.value)});function stop(){auto=false;btn.textContent='▶ Girar automaticamente';btn.setAttribute('aria-pressed','false');cancelAnimationFrame(frame)}function tick(t){if(!auto)return;if(last)change(angle+Math.min(50,t-last)*.035);last=t;frame=requestAnimationFrame(tick)}btn.addEventListener('click',()=>{if(auto){stop();return}auto=true;last=0;btn.textContent='Ⅱ Pausar rotação';btn.setAttribute('aria-pressed','true');frame=requestAnimationFrame(tick)});c.addEventListener('pointerdown',e=>{stop();drag={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(!drag)return;angle=(angle+(e.clientX-drag.x)*.8+360)%360;tilt=Math.max(-.8,Math.min(.9,tilt+(e.clientY-drag.y)*.007));drag={x:e.clientX,y:e.clientY};draw()});for(let ev of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(ev,()=>drag=null);draw();
+})();
+</script>
 </div>
 <button class="explore" id="dentalExplore">Explorar referências &nbsp; ↓</button>
 </div>
